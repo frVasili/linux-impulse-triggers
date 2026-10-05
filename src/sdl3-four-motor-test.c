@@ -9,6 +9,11 @@
  * Probe only (never sends nonzero rumble):
  *   ./sdl3-four-motor-test --probe
  *
+ * Probe only, machine-readable (one JSON object on stdout, SDL logs on
+ * stderr; the device serial number is deliberately omitted so the output is
+ * safe to paste into a report):
+ *   ./sdl3-four-motor-test --json
+ *
  * Interactive motor sequence for the displayed joystick index:
  *   ./sdl3-four-motor-test --rumble 0
  */
@@ -123,6 +128,46 @@ static void print_joystick(SDL_Joystick *joystick, int index)
                ? "true" : "false");
 }
 
+static void json_string(const char *value)
+{
+    putchar('"');
+    for (const unsigned char *c = (const unsigned char *)nonnull_string(value); *c; ++c) {
+        if (*c == '"' || *c == '\\') {
+            printf("\\%c", *c);
+        } else if (*c < 0x20) {
+            printf("\\u%04x", *c);
+        } else {
+            putchar(*c);
+        }
+    }
+    putchar('"');
+}
+
+static void print_joystick_json(SDL_Joystick *joystick, int index)
+{
+    static bool first = true;
+    char guid[64];
+    SDL_PropertiesID properties = SDL_GetJoystickProperties(joystick);
+
+    SDL_GUIDToString(SDL_GetJoystickGUID(joystick), guid, sizeof(guid));
+    printf("%s    {\n      \"index\": %d,\n      \"name\": ", first ? "" : ",\n", index);
+    first = false;
+    json_string(SDL_GetJoystickName(joystick));
+    printf(",\n      \"path\": ");
+    json_string(SDL_GetJoystickPath(joystick));
+    printf(",\n      \"vid_pid\": \"%04x:%04x\",\n",
+           SDL_GetJoystickVendor(joystick), SDL_GetJoystickProduct(joystick));
+    printf("      \"product_version\": \"%04x\",\n", SDL_GetJoystickProductVersion(joystick));
+    printf("      \"guid\": \"%s\",\n", guid);
+    printf("      \"ordinary_rumble\": %s,\n",
+           SDL_GetBooleanProperty(properties, SDL_PROP_JOYSTICK_CAP_RUMBLE_BOOLEAN, false)
+               ? "true" : "false");
+    printf("      \"trigger_rumble\": %s\n    }",
+           SDL_GetBooleanProperty(properties,
+                                  SDL_PROP_JOYSTICK_CAP_TRIGGER_RUMBLE_BOOLEAN, false)
+               ? "true" : "false");
+}
+
 static bool parse_index(const char *text, int *index)
 {
     char *end = NULL;
@@ -139,12 +184,13 @@ static bool parse_index(const char *text, int *index)
 
 static void usage(const char *program)
 {
-    fprintf(stderr, "usage: %s --probe | --rumble JOYSTICK_INDEX\n", program);
+    fprintf(stderr, "usage: %s --probe | --json | --rumble JOYSTICK_INDEX\n", program);
 }
 
 int main(int argc, char **argv)
 {
     bool do_rumble = false;
+    bool json = false;
     int requested_index = -1;
     int count = 0;
     SDL_JoystickID *ids = NULL;
@@ -152,6 +198,8 @@ int main(int argc, char **argv)
 
     if (argc == 2 && strcmp(argv[1], "--probe") == 0) {
         do_rumble = false;
+    } else if (argc == 2 && strcmp(argv[1], "--json") == 0) {
+        json = true;
     } else if (argc == 3 && strcmp(argv[1], "--rumble") == 0 &&
                parse_index(argv[2], &requested_index)) {
         do_rumble = true;
@@ -161,10 +209,18 @@ int main(int argc, char **argv)
     }
 
     SDL_SetLogPriority(SDL_LOG_CATEGORY_INPUT, SDL_LOG_PRIORITY_VERBOSE);
-    printf("SDL compile version: %d.%d.%d\n", SDL_MAJOR_VERSION, SDL_MINOR_VERSION,
-           SDL_MICRO_VERSION);
-    printf("SDL runtime version: %d\n", SDL_GetVersion());
-    printf("SDL runtime revision: %s\n", nonnull_string(SDL_GetRevision()));
+    if (json) {
+        printf("{\n  \"sdl_compile_version\": \"%d.%d.%d\",\n  \"sdl_runtime_version\": %d,\n"
+               "  \"sdl_runtime_revision\": ",
+               SDL_MAJOR_VERSION, SDL_MINOR_VERSION, SDL_MICRO_VERSION, SDL_GetVersion());
+        json_string(SDL_GetRevision());
+        printf(",\n  \"joysticks\": [\n");
+    } else {
+        printf("SDL compile version: %d.%d.%d\n", SDL_MAJOR_VERSION, SDL_MINOR_VERSION,
+               SDL_MICRO_VERSION);
+        printf("SDL runtime version: %d\n", SDL_GetVersion());
+        printf("SDL runtime revision: %s\n", nonnull_string(SDL_GetRevision()));
+    }
 
     if (!SDL_Init(SDL_INIT_JOYSTICK | SDL_INIT_GAMEPAD | SDL_INIT_EVENTS)) {
         fprintf(stderr, "SDL_Init failed: %s\n", nonnull_string(SDL_GetError()));
@@ -172,7 +228,9 @@ int main(int argc, char **argv)
     }
 
     /* Xbox GIP may wait up to two seconds for its protocol hello. */
-    printf("Waiting 2500 ms for asynchronous controller initialization...\n");
+    if (!json) {
+        printf("Waiting 2500 ms for asynchronous controller initialization...\n");
+    }
     wait_with_events(2500);
     SDL_UpdateJoysticks();
 
@@ -182,7 +240,9 @@ int main(int argc, char **argv)
         SDL_Quit();
         return 1;
     }
-    printf("SDL joystick count: %d\n", count);
+    if (!json) {
+        printf("SDL joystick count: %d\n", count);
+    }
 
     for (int i = 0; i < count; ++i) {
         SDL_Joystick *joystick = SDL_OpenJoystick(ids[i]);
@@ -191,7 +251,11 @@ int main(int argc, char **argv)
                     ids[i], nonnull_string(SDL_GetError()));
             continue;
         }
-        print_joystick(joystick, i);
+        if (json) {
+            print_joystick_json(joystick, i);
+        } else {
+            print_joystick(joystick, i);
+        }
         if (do_rumble && i == requested_index) {
             target = joystick;
         } else {
@@ -199,6 +263,9 @@ int main(int argc, char **argv)
         }
     }
     SDL_free(ids);
+    if (json) {
+        printf("\n  ]\n}\n");
+    }
 
     if (do_rumble && !target) {
         fprintf(stderr, "Joystick index %d could not be opened.\n", requested_index);

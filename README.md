@@ -26,7 +26,7 @@ Confirmed on the **8BitDo Ultimate Wired Controller for Xbox**, USB
 
 | Game | Proton path | Result |
 |---|---|---|
-| Forza Horizon 6 (`2483190`) | `proton-cachyos-native` 11.0-20260703; SDL 3.4.14 / sdl2-compat 2.32.70 | Human-confirmed in-game impulse triggers |
+| Forza Horizon 6 (`2483190`) | `proton-cachyos-native` 11.0-20260703; SDL 3.4.14 / sdl2-compat 2.32.70 | Human-confirmed in-game impulse triggers; re-confirmed 2026-10-05 on SDL 3.4.18, kernel 7.2.9 and the current FH6 build (25588841) |
 | Forza Motorsport (2023) (`2440510`) | `GE-Proton11-3-FM` inside Steam Linux Runtime 4; private SDL 3.4.16 / sdl2-compat 2.32.72 / libusb 1.0.30; controller-ID workaround | Human-confirmed controls and in-game impulse triggers, 2026-09-06 |
 
 **Native CachyOS Proton is not a universal requirement.** Motorsport works
@@ -71,7 +71,8 @@ USB/GIP packet. The blockers were:
    workaround restored controller enumeration in the game.
 
 FH6 required no source or binary patch. Motorsport required a four-byte
-controller-ID DLL workaround, but no kernel, xpad, or SDL source changes.
+controller-ID DLL workaround (plus an optional storage-query workaround that only
+silences startup warnings), but no kernel, xpad, or SDL source changes.
 The earlier blanket claim that Steam's container necessarily hides raw USB
 was too broad; test both device visibility and the actual library/backend.
 
@@ -103,7 +104,8 @@ make
 Connect the controller by USB and run:
 
 ```bash
-./build/sdl3-four-motor-test --probe
+./build/sdl3-four-motor-test --probe   # human-readable (includes the serial)
+./build/sdl3-four-motor-test --json    # same facts as JSON, no serial: use for reports
 ```
 
 If the path looks like `/dev/input/event...` and trigger-rumble capability is
@@ -205,7 +207,11 @@ Proton build and remove its launch options.
 | Other Xbox-licensed USB controllers | varies | varies | Test individually |
 
 Please include the exact name, VID:PID, connection type, SDL version, backend
-path, and physical results when reporting another controller.
+path, and physical results when reporting another controller. Running
+`./build/sdl3-four-motor-test --json` prints all of the software-side fields in
+one block (it omits the device serial number, which `--probe` prints; do not post
+serials). Use the
+[controller report template](.github/ISSUE_TEMPLATE/controller-report.yml).
 
 ## Forza Motorsport (2023)
 

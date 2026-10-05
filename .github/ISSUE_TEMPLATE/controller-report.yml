@@ -1,0 +1,51 @@
+name: Controller report
+description: Report whether a controller gets genuine four-motor (impulse trigger) rumble
+labels: ["controller-report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please do **not** post your device serial number, Steam ID, or any Xbox/Microsoft credentials or tokens.
+        Only mark a motor as working if a person holding the controller felt it. SDL success codes are not enough.
+  - type: input
+    id: controller
+    attributes:
+      label: Controller name and connection
+      placeholder: "8BitDo Ultimate Wired for Xbox, USB"
+    validations:
+      required: true
+  - type: input
+    id: vidpid
+    attributes:
+      label: USB VID:PID (from lsusb)
+      placeholder: "2dc8:2015"
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Distro, kernel, Proton/Wine build
+    validations:
+      required: true
+  - type: textarea
+    id: json
+    attributes:
+      label: Output of `./build/sdl3-four-motor-test --json`
+      description: Run it with the direct-GIP SDL environment variables from the README. It omits the serial number.
+      render: json
+    validations:
+      required: true
+  - type: checkboxes
+    id: motors
+    attributes:
+      label: Motors physically felt in `--rumble` (check only what you felt)
+      options:
+        - label: Main low-frequency
+        - label: Main high-frequency
+        - label: Left trigger only
+        - label: Right trigger only
+  - type: input
+    id: game
+    attributes:
+      label: Game and result in-game (if tested)
+      placeholder: "Forza Horizon 6: both triggers work in cars"

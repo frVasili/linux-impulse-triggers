@@ -130,8 +130,9 @@ replaced atomically, rather than edited through potentially shared hard links:
 - `GE-Proton11-3-FM/files/lib/wine/x86_64-windows/windows.gaming.input.dll`
 - `steamapps/compatdata/2440510/pfx/drive_c/windows/system32/windows.gaming.input.dll`
 
-Both original and resulting hashes were verified. No third-party installer,
-storage patch, or downloaded DLL was used. Do not apply these offsets to any
+Both original and resulting hashes were verified. No third-party installer or
+downloaded DLL was used. (A separate storage-query workaround was added later;
+see [Startup warnings](#startup-warnings-missing-xodus-socket-and-hddssd-dialogs).) Do not apply these offsets to any
 other hash. This is a version-specific workaround, not the fuller source fix
 for stable physical identities: it reuses the existing formatter, including
 its process-dependent identity. See the upstream project's source-fix notes.
@@ -163,6 +164,32 @@ These are game-generated independent channels, not grip-rumble mirroring or
 trigger-pressure synthesis. Trace values establish the software path; the
 owner's physical test establishes the felt result. Zero-intensity API success
 alone was not considered proof. Raw logs and controller serials are not published.
+
+## Startup warnings: missing Xodus socket and HDD/SSD dialogs
+
+After the controller fix, two dialogs appeared on launch. Both were resolved
+on the tested system, and the owner confirmed neither dialog appears on a fresh launch. Neither
+affects controller behavior.
+
+- **Missing Xodus socket.** Xodus had to be started by hand before every launch.
+  It now runs as an on-demand user systemd service (`UMask=0077`,
+  `XODUS_LOG=info`, SIGINT shutdown). The launcher asks the host to start it and
+  waits for a responsive user-owned socket before entering Pressure Vessel. No
+  fresh sign-in or sudo is needed.
+- **"Unsupported drive" (HDD/SSD) dialog.** The game queries
+  `StorageDeviceTrimProperty` and Wine's `mountmgr.sys` could not answer it. The
+  game was actually on an NVMe SSD. Applying the exact-build `mountmgr-storage-trim`
+  workaround published by
+  [volcmen/forza-motorsport-linux](https://github.com/volcmen/forza-motorsport-linux)
+  (commit `022fc3bd`, `manifests/supported-builds.toml`) made the query succeed.
+  This is a compatibility response, not drive detection and not a real TRIM change.
+  - Original `mountmgr.sys` SHA-256 `764f72bad9e639aead6535045f953815d9013ecb39b24b3b0027a70b846712b6`
+  - Patched SHA-256 `61fd9e9bb22ec1e92a3156c55cbfe77e22df49186b2de8f42b26d71cae2349d2`
+  - Patches at file offsets `0x6b3f` and `0x6f84`; the disassembly was checked
+    before applying. Apply only to a file matching the original hash.
+  - Replaced atomically in the GE-Proton tool and the game's prefix
+    (`system32/drivers/mountmgr.sys`), with the original backed up.
+  - Restore with the game closed by putting the backup back in both places.
 
 ## Reproduction, portability and rollback
 
