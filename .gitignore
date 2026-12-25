@@ -1,4 +1,6 @@
 /build/
+/extras/trigger-boost/build/
+/extras/trigger-boost/testbuild/
 *.log
 *.out
 *.bin

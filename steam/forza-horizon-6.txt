@@ -10,6 +10,7 @@ Launch options:
 
 SDL_HIDAPI_LIBUSB=1 SDL_HIDAPI_LIBUSB_WHITELIST=0 SDL_JOYSTICK_HIDAPI=1 SDL_JOYSTICK_HIDAPI_XBOX=1 SDL_JOYSTICK_HIDAPI_XBOX_ONE=1 SDL_JOYSTICK_HIDAPI_GIP=1 SDL_JOYSTICK_HIDAPI_GIP_RESET_FOR_METADATA=0 %command%
 
-Exact confirmed compatibility tool:
+Exact confirmed compatibility tools:
 
-proton-cachyos-11.0-20260703 (native)
+proton-cachyos-11.0-20260703 (native), 8BitDo 2dc8:2015
+proton-cachyos-native 11.0-20261204, GameSir G7 Pro dongle 3537:109c

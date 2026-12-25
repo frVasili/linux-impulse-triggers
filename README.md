@@ -1,9 +1,10 @@
 # Linux Impulse Triggers
 
 > [!IMPORTANT]
-> **AI-assisted project:** OpenAI Codex materially assisted with the
-> investigation, code, scripts, and documentation. All physical controller
-> tests and confirmed in-game results were performed by a human. See
+> **AI-assisted project:** OpenAI Codex and Anthropic's Claude (through Claude
+> Code) materially assisted with the investigation, code, scripts, and
+> documentation. All physical controller tests and confirmed in-game results
+> were performed by a human. See
 > [AI_DISCLOSURE.md](AI_DISCLOSURE.md).
 
 Genuine, game-controlled Xbox-style impulse-trigger rumble on Linux through
@@ -21,8 +22,15 @@ pressure.
 
 ## Status
 
-Confirmed on the **8BitDo Ultimate Wired Controller for Xbox**, USB
-`2dc8:2015`, on CachyOS, with Steam Input disabled:
+Four independent motors, each confirmed by hand on CachyOS:
+
+- **8BitDo Ultimate Wired Controller for Xbox**, USB `2dc8:2015`
+- **GameSir G7 Pro Tri-Mode**, through its 2.4 GHz dongle in Xbox mode, USB
+  `3537:109c` (2026-12-25; [mode switch needed](#gamesir-g7-pro-24-ghz-dongle))
+
+Games, with Steam Input disabled. The table was measured with the 8BitDo
+controller; the G7 Pro has been used in FH6 only, over the same direct GIP path
+([versions and evidence](docs/gamesir-g7-pro.md)):
 
 | Game | Proton path | Result |
 |---|---|---|
@@ -117,8 +125,23 @@ Find the controller's exact USB ID:
 lsusb
 ```
 
-For the confirmed 8BitDo controller it is `2dc8:2015`. Do not reuse that ID for
-a different controller.
+For the confirmed 8BitDo controller it is `2dc8:2015`, and for the confirmed
+GameSir dongle in Xbox mode `3537:109c`. Do not reuse an ID for a different
+controller.
+
+### GameSir G7 Pro (2.4 GHz dongle)
+
+The dongle first appeared as `3537:1022`, a HID mode in which SDL reported no
+rumble at all. To switch it, hold **SHARE+MENU** on the controller until it
+disconnects and reconnects; `lsusb` should then show `3537:109c`.
+
+**According to the Deadband project, this switch resets the active onboard
+profile's button remaps and Shift layer.** Note your settings first. Then use
+`3537 109c` in step 3.
+
+Xbox mode survived one docking and pickup. Switching the controller off by hand,
+unplugging the dongle and rebooting the PC are untested, so check `lsusb` if
+rumble disappears. More detail: [GameSir G7 Pro notes](docs/gamesir-g7-pro.md).
 
 ## 3. Grant narrowly scoped raw-USB access
 
@@ -169,6 +192,14 @@ The program asks before each pattern:
 5. both trigger motors at 50%
 6. everything off
 
+For the G7 Pro there is also a smaller tool that pulses one named motor at
+reduced strength and always sends a stop. It sets the SDL variables itself:
+
+```bash
+./build/g7-pulse none                       # check only, no vibration
+./build/g7-pulse left-trigger --repeat 3
+```
+
 Do not report a controller as confirmed based only on SDL success codes; a
 person holding the controller must verify which physical motor moved.
 
@@ -181,6 +212,10 @@ For the confirmed FH6 setup:
    tool was `proton-cachyos-native`.
 3. Add the launch options from
    [`steam/forza-horizon-6.txt`](steam/forza-horizon-6.txt).
+
+These options leave the game's own rumble strength unchanged. If the trigger
+effects feel too weak, there is an optional, experimental
+[trigger booster](extras/trigger-boost/README.md). It is not part of this setup.
 
 A successful host probe does not prove the game uses the same SDL backend.
 Probe inside its exact runtime too. The confirmed Motorsport configuration
@@ -202,6 +237,8 @@ Proton build and remove its launch options.
 | Controller | Connection | VID:PID | Result |
 |---|---|---:|---|
 | 8BitDo Ultimate Wired Controller for Xbox | USB GIP | `2dc8:2015` | Confirmed: four independent motors |
+| GameSir G7 Pro Tri-Mode | 2.4 GHz dongle, Xbox mode (USB GIP) | `3537:109c` | Confirmed: four independent motors |
+| GameSir G7 Pro Tri-Mode | 2.4 GHz dongle, HID mode | `3537:1022` | No rumble through SDL; switch modes first |
 | Official Xbox Series controller | USB GIP | varies | Expected; physical test needed |
 | Xbox/third-party controller over Bluetooth | Bluetooth HID | varies | Unverified; different transport |
 | Other Xbox-licensed USB controllers | varies | varies | Test individually |
@@ -228,6 +265,8 @@ automatic installer or a claim that every Proton build/controller works.
 ## Technical notes and upstream references
 
 - [`docs/investigation.md`](docs/investigation.md)
+- [`docs/gamesir-g7-pro.md`](docs/gamesir-g7-pro.md)
+- [Deadband](https://github.com/broroeror/deadband), source of the G7 Pro ID and mode information
 - [`AI_DISCLOSURE.md`](AI_DISCLOSURE.md)
 - [SDL Xbox One HIDAPI backend](https://github.com/libsdl-org/SDL/blob/main/src/joystick/hidapi/SDL_hidapi_xboxone.c)
 - [SDL 8BitDo HIDAPI backend](https://github.com/libsdl-org/SDL/blob/main/src/joystick/hidapi/SDL_hidapi_8bitdo.c)
@@ -236,9 +275,9 @@ automatic installer or a claim that every Proton build/controller works.
 
 ## AI disclosure
 
-OpenAI Codex materially assisted with this project's investigation, test code,
-scripts, and documentation. The physical four-motor tests and final in-game
-behavior were performed and confirmed by a human. See
+OpenAI Codex and Anthropic's Claude materially assisted with this project's
+investigation, code, scripts, and documentation. The physical four-motor tests and
+final in-game behavior were performed and confirmed by a human. See
 [`AI_DISCLOSURE.md`](AI_DISCLOSURE.md) for details.
 
 ## License
